@@ -1,0 +1,299 @@
+react-frontend
+
+1. Frontend Project Structure
+file-manager-frontend/
+¦
++-- src/
+¦   +-- components/
+¦   ¦   +-- Upload.jsx
+¦   ¦   +-- FileList.jsx
+¦   ¦
+¦   +-- services/
+¦   ¦   +-- api.js
+¦   ¦
+¦   +-- App.jsx
+¦   +-- main.jsx
+¦   +-- App.css
+¦
++-- index.html
++-- package.json
++-- vite.config.js
++-- README.md
+________________________________________
+ 
+2. package.json
+{
+  "name": "file-manager-frontend",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "stop": "pkill -f vite"
+  },
+  "dependencies": {
+    "axios": "^1.6.7",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0"
+  },
+  "devDependencies": {
+    "vite": "^5.0.0"
+  }
+}
+________________________________________
+4. vite.config.js
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 3000
+  }
+})
+________________________________________
+5. API Service (src/services/api.js)
+import axios from 'axios';
+
+const API = axios.create({
+  baseURL: 'http://localhost:5000/api'
+});
+
+export const uploadFile = (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  return API.post('/upload', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  });
+};
+
+export const getFiles = () => API.get('/files');
+
+export const deleteFile = (id) => API.delete(`/delete/${id}`);
+
+export const downloadFile = (id) => {
+  return `${API.defaults.baseURL}/download/${id}`;
+};
+________________________________________
+6. Upload Component
+import { useState } from 'react';
+import { uploadFile } from '../services/api';
+
+function Upload({ refresh }) {
+  const [file, setFile] = useState(null);
+
+  const handleUpload = async () => {
+    if (!file) return alert("Select file");
+
+    await uploadFile(file);
+    alert("Uploaded");
+    setFile(null);
+    refresh();
+  };
+
+  return (
+    <div className="card">
+      <h2>Upload File</h2>
+
+      <input type="file" onChange={(e) => setFile(e.target.files[0])} />
+
+      <button onClick={handleUpload}>Upload</button>
+    </div>
+  );
+}
+
+export default Upload;
+________________________________________
+7. FileList Component
+import { useEffect, useState } from 'react';
+import { getFiles, deleteFile, downloadFile } from '../services/api';
+
+function FileList() {
+  const [files, setFiles] = useState([]);
+
+  const loadFiles = async () => {
+    const res = await getFiles();
+    setFiles(res.data);
+  };
+
+  const handleDelete = async (id) => {
+    await deleteFile(id);
+    loadFiles();
+  };
+
+  useEffect(() => {
+    loadFiles();
+  }, []);
+
+  return (
+    <div className="card">
+      <h2>Files</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Filename</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {files.map(file => (
+            <tr key={file.id}>
+              <td>{file.id}</td>
+              <td>{file.filename}</td>
+              <td>
+                <a href={downloadFile(file.id)}>Download</a>
+                <button onClick={() => handleDelete(file.id)}>Delete</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default FileList;
+________________________________________
+8. App.jsx
+import Upload from './components/Upload';
+import FileList from './components/FileList';
+import './App.css';
+
+function App() {
+
+  return (
+    <div className="container">
+      <h1>File Manager</h1>
+
+      <Upload refresh={() => window.location.reload()} />
+      <FileList />
+    </div>
+  );
+}
+
+export default App;
+________________________________________
+9. main.jsx
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+________________________________________
+10. App.css (Simple Clean UI)
+body {
+  font-family: Arial;
+  background: #f4f6f8;
+}
+
+.container {
+  width: 800px;
+  margin: auto;
+  text-align: center;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  margin: 20px 0;
+  border-radius: 8px;
+}
+
+button {
+  margin: 5px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 10px;
+  border: 1px solid #ccc;
+}
+________________________________________
+11. Run Frontend
+npm install vite@latest @vitejs/plugin-react@latest
+npm run dev
+Frontend runs on:
+http://localhost:5173
+________________________________________
+12. Integration with Backend
+Backend:
+http://localhost:5000
+Swagger:
+http://localhost:5000/api-docs
+Frontend uses same endpoints defined in Swagger:
+•	POST /upload 
+•	GET /files 
+•	GET /download/:id 
+•	DELETE /delete/:id 
+________________________________________
+13. Complete Flow
+1.	Upload file from UI 
+2.	Stored in: 
+o	uploads folder 
+o	MySQL DB 
+3.	List fetched from DB 
+4.	Download triggers backend endpoint 
+5.	Delete removes: 
+o	File from disk 
+o	Record from DB 
+________________________________________
+14. README.md (Frontend)
+# File Manager Frontend (React + Vite)
+
+## Overview
+UI for file upload, download, delete using React.
+
+---
+
+## Setup
+
+npm install
+npm run dev
+
+Runs on:
+http://localhost:5173
+
+---
+
+## Backend Dependency
+
+Make sure backend is running:
+http://localhost:5000
+
+Swagger:
+http://localhost:5000/api-docs
+
+---
+
+## Features
+
+- Upload file
+- List files
+- Download file
+- Delete file
+
+---
+
+## Notes
+
+- Axios used for API calls
+- Simple clean UI for training
+- Works directly with Express backend
+________________________________________
